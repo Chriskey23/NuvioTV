@@ -1052,7 +1052,22 @@ class PluginManager @Inject constructor(
                 }
                 RepositoryType.NUVIO_JS -> {
                     diagnostics.addStep("Executing JS scraper...")
-                    executeScraper(scraper, testTmdbId, testMediaType, testSeason, testEpisode)
+                    val code = dataStore.getScraperCode(scraper.id)
+                    if (code.isNullOrBlank()) {
+                        diagnostics.addStep("Scraper code is missing")
+                        emptyList()
+                    } else {
+                        val settings = dataStore.getScraperSettings(scraper.id)
+                        runtime.executePlugin(
+                            code = code,
+                            tmdbId = testTmdbId,
+                            mediaType = jsPluginMediaType(testMediaType, scraper.supportedTypes, testSeason, testEpisode),
+                            season = testSeason,
+                            episode = testEpisode,
+                            scraperId = scraper.id,
+                            scraperSettings = settings
+                        )
+                    }
                 }
             }
             diagnostics.addStep("Result: ${results.size} streams")

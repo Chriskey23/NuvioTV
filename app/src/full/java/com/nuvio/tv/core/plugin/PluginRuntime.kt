@@ -138,6 +138,7 @@ class PluginRuntime @Inject constructor() {
                     if (!getStreams) {
                         console.error("getStreams function not found on module.exports or globalThis");
                         __capture_result(JSON.stringify([]));
+                        __capture_error("getStreams function not found");
                         return;
                     }
                     var args = JSON.parse(__get_call_args());
@@ -148,6 +149,7 @@ class PluginRuntime @Inject constructor() {
                 } catch (e) {
                     console.error("getStreams error:", e.message || e, e.stack || "");
                     __capture_result(JSON.stringify([]));
+                    __capture_error((e && (e.message || e.toString())) || "Unknown plugin error");
                 }
             })();
         """.trimIndent()
@@ -250,6 +252,7 @@ class PluginRuntime @Inject constructor() {
         }
 
         var resultJson = "[]"
+        var executionError: String? = null
         var qjsInstance: Any? = null
 
         // Inherit the caller's dispatcher (the low-priority
@@ -453,6 +456,11 @@ class PluginRuntime @Inject constructor() {
                     resultJson = args.getOrNull(0)?.toString() ?: "[]"
                     null
                 }
+                function("__capture_error") { args ->
+                    executionError = args.getOrNull(0)?.toString()
+                        ?.takeIf { it.isNotBlank() }
+                    null
+                }
 
                 // Inject JavaScript polyfills
                 val settingsJson = gson.toJson(scraperSettings)
@@ -495,6 +503,7 @@ class PluginRuntime @Inject constructor() {
                 evaluate<Any?>(callBytecode)
             }
 
+            executionError?.let { throw IllegalStateException(it) }
             return parseJsonResults(resultJson)
 
         } catch (e: Exception) {
