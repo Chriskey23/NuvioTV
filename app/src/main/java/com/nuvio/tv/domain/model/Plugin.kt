@@ -106,6 +106,9 @@ data class LocalScraperResult(
     val quality: String? = null,
     val size: String? = null,
     val language: String? = null,
+    val format: String? = null,
+    val resolution: String? = null,
+    val duration: String? = null,
     val provider: String? = null,
     val type: String? = null,
     val seeders: Int? = null,
@@ -117,6 +120,33 @@ data class LocalScraperResult(
     val audioDelayLanguage: String? = null,
     val clearKeys: String? = null
 )
+
+internal fun LocalScraperResult.toDisplayDescription(): String? {
+    val resolutionLabel = resolution?.trim()?.takeIf { it.isNotEmpty() }
+        ?: quality?.let { Regex("(?i)\\b(2160p|1440p|1080p|720p|480p|360p|4k)\\b").find(it)?.value }
+            ?.let { if (it.equals("4k", ignoreCase = true)) "4K" else it.lowercase() }
+    val formatLabel = when (format?.trim()?.lowercase()) {
+        "m3u8", "hls" -> "HLS"
+        "mpd", "dash" -> "DASH"
+        "mp4" -> "MP4"
+        else -> when {
+            Regex("(?i)\\.m3u8(?:[?#]|$)").containsMatchIn(url) -> "HLS"
+            Regex("(?i)\\.mpd(?:[?#]|$)").containsMatchIn(url) -> "DASH"
+            Regex("(?i)\\.mp4(?:[?#]|$)").containsMatchIn(url) -> "MP4"
+            else -> null
+        }
+    }
+    return listOfNotNull(
+        resolutionLabel,
+        formatLabel,
+        duration?.trim()?.takeIf { it.isNotEmpty() },
+        size?.trim()?.takeIf { it.isNotEmpty() },
+        language?.trim()?.takeIf { it.isNotEmpty() }
+    )
+        .distinctBy { it.lowercase() }
+        .joinToString(" • ")
+        .takeIf { it.isNotEmpty() }
+}
 
 /**
  * Manifest format for external extension repositories.

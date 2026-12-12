@@ -32,6 +32,7 @@ import com.nuvio.tv.domain.model.ProxyHeaders
 import com.nuvio.tv.domain.model.ScraperInfo
 import com.nuvio.tv.domain.model.Stream
 import com.nuvio.tv.domain.model.StreamBehaviorHints
+import com.nuvio.tv.domain.model.toDisplayDescription
 import com.nuvio.tv.core.streams.supportsStreamResource
 import com.nuvio.tv.domain.model.enabledAddons
 import com.nuvio.tv.domain.repository.AddonRepository
@@ -701,7 +702,7 @@ class StreamRepositoryImpl @Inject constructor(
             addonName = addonName,
             pluginSourceName = scraper.name,
             addonLogo = null,
-            description = buildDescription(this),
+            description = toDisplayDescription(),
             behaviorHints = StreamBehaviorHints(
                 notWebReady = null,
                 bingeGroup = pluginBingeGroup(scraperId = scraper.id, url = url, name = name, title = title, language = language, quality = quality),
@@ -735,17 +736,6 @@ class StreamRepositoryImpl @Inject constructor(
             if (discriminator != null) "|$discriminator" else ""
         } else ""
         return "$base$nameSuffix"
-    }
-
-    /**
-     * Build a description string from scraper result
-     */
-    private fun buildDescription(result: com.nuvio.tv.domain.model.LocalScraperResult): String? {
-        // Quality is shown in the stream name — only show size/language in description
-        val parts = mutableListOf<String>()
-        result.size?.let { parts.add(it) }
-        result.language?.let { parts.add(it) }
-        return if (parts.isNotEmpty()) parts.joinToString(" • ") else null
     }
 
     private fun parseQualityValue(quality: String?): Int {
